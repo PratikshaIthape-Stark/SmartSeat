@@ -238,7 +238,7 @@ export function CustomerNotificationsModal({
                 Notification Preferences & History
               </h2>
               <p className="text-xs text-slate-500">
-                Manage Email, SMS & WhatsApp alerts, verification, consent, and delivery logs
+                Manage {smsFeatureEnabled ? 'Email, SMS & WhatsApp' : 'Email & WhatsApp'} alerts, verification, consent, and delivery logs
               </p>
             </div>
           </div>
