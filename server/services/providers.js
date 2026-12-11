@@ -229,6 +229,15 @@ export function createProviderAdapters(config, fetchImpl = globalThis.fetch) {
     },
 
     async sendSms({ to, text }) {
+      if (!config.features?.smsEnabled) {
+        return {
+          ok: false,
+          disabled: true,
+          transient: false,
+          providerName: 'TwilioSMS',
+          failureReason: 'SMS notifications are disabled (ENABLE_SMS=false).',
+        };
+      }
       const normalized = normalizePhoneForTwilio(to);
       if (!normalized) {
         return {
@@ -316,12 +325,15 @@ export function createProviderAdapters(config, fetchImpl = globalThis.fetch) {
     },
 
     getProviderReadiness() {
+      const smsFeatureEnabled = Boolean(config.features?.smsEnabled);
       return {
         emailConfigured: Boolean(
           providers.resendApiKey || providers.sendgridApiKey
         ),
+        smsEnabled: smsFeatureEnabled,
         smsConfigured: Boolean(
-          providers.twilioAccountSid &&
+          smsFeatureEnabled &&
+            providers.twilioAccountSid &&
             providers.twilioAuthToken &&
             providers.twilioSmsFrom
         ),

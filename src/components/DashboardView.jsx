@@ -21,6 +21,7 @@ export function DashboardView({
   tableMap,
   reservations,
   logsByReservation,
+  smsFeatureEnabled = false,
   onNavigate,
   onCheckIn,
   onCheckOut,
@@ -248,10 +249,13 @@ export function DashboardView({
                         {formatTime12h(res.endTime)} · {res.guests} guests ·{' '}
                         {table ? `Table ${table.tableNumber}` : 'Waitlist'}
                       </p>
-                      {resLogs.length > 0 && (
+                      {resLogs.some(
+                        (l) => smsFeatureEnabled || l.channel !== 'SMS'
+                      ) && (
                         <div className="pt-0.5">
                           <ReservationNotificationSummary
                             logs={resLogs}
+                            smsFeatureEnabled={smsFeatureEnabled}
                             onRetry={onRetryNotification}
                             onOpenHistory={() => onOpenNotifications(res)}
                           />

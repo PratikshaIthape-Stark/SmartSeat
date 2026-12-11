@@ -95,6 +95,7 @@ export function createApiServer({
         sendJson(res, 200, {
           ok: true,
           restaurant: config.restaurant,
+          features: { smsEnabled: Boolean(config.features?.smsEnabled) },
           providerReadiness: providers.getProviderReadiness(),
         });
         return;
@@ -246,6 +247,7 @@ export function createApiServer({
         sendJson(res, 200, {
           ok: true,
           preferences: pref,
+          features: { smsEnabled: Boolean(config.features?.smsEnabled) },
           providerReadiness: providers.getProviderReadiness(),
         });
         return;
@@ -277,6 +279,13 @@ export function createApiServer({
           sendJson(res, 400, {
             ok: false,
             error: 'Mobile number, channel, and contact target are required.',
+          });
+          return;
+        }
+        if (channel === 'SMS' && !config.features?.smsEnabled) {
+          sendJson(res, 400, {
+            ok: false,
+            error: 'SMS notifications are currently disabled.',
           });
           return;
         }
@@ -356,11 +365,14 @@ export function createApiServer({
       if (req.method === 'GET' && pathname === '/api/notifications/logs') {
         const reservationId = url.searchParams.get('reservationId') || '';
         const mobile = url.searchParams.get('mobile') || '';
-        const logs = db.listLogs({
+        const rawLogs = db.listLogs({
           reservationId: reservationId || undefined,
           mobileNumber: mobile || undefined,
           limit: 150,
         });
+        const logs = config.features?.smsEnabled
+          ? rawLogs
+          : rawLogs.filter((l) => l.channel !== 'SMS');
         sendJson(res, 200, { ok: true, logs });
         return;
       }

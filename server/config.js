@@ -28,6 +28,12 @@ loadDotEnv(path.resolve(process.cwd(), '.env'));
 export function getServerConfig() {
   return {
     port: Number(process.env.PORT || 3001),
+    features: {
+      smsEnabled:
+        String(process.env.ENABLE_SMS || 'false')
+          .trim()
+          .toLowerCase() === 'true',
+    },
     restaurant: {
       name: process.env.RESTAURANT_NAME || 'SmartSeat Bistro',
       address:

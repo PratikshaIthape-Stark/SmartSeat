@@ -26,10 +26,11 @@ export function createNotificationService({
   retryDelaysMs = RETRY_DELAYS_MS,
 }) {
   const { restaurant } = config;
+  const isSmsFeatureEnabled = () => Boolean(config.features?.smsEnabled);
 
   function resolveChannels(reservation, pref) {
     const channels = [];
-    if (pref.smsEnabled && reservation.mobileNumber) {
+    if (isSmsFeatureEnabled() && pref.smsEnabled && reservation.mobileNumber) {
       channels.push({ channel: 'SMS', recipient: reservation.mobileNumber });
     }
     if (pref.emailEnabled && (reservation.email || pref.email)) {
@@ -157,6 +158,9 @@ export function createNotificationService({
         text: log.messageBody,
       });
     } else if (log.channel === 'SMS') {
+      if (!isSmsFeatureEnabled()) {
+        return log;
+      }
       outcome = await providers.sendSms({
         to: log.recipient,
         text: log.messageBody,
@@ -350,6 +354,9 @@ export function createNotificationService({
   async function retryNotification(logId) {
     const existing = db.getLogById(logId);
     if (!existing) return { ok: false, error: 'Notification log not found.' };
+    if (existing.channel === 'SMS' && !isSmsFeatureEnabled()) {
+      return { ok: false, error: 'SMS notifications are currently disabled.' };
+    }
     if (existing.status === 'SENT' || existing.status === 'DELIVERED') {
       return { ok: true, log: existing };
     }

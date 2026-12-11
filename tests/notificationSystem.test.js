@@ -12,6 +12,10 @@ import {
 function createTestConfig(overrides = {}) {
   return {
     port: 0,
+    features: {
+      smsEnabled: true,
+      ...(overrides.features || {}),
+    },
     restaurant: {
       name: 'SmartSeat Bistro',
       address: '42 Harborview Avenue, Suite 100',
@@ -495,6 +499,146 @@ test('Full HTTP API handles preferences, manual retry, and verification cleanly'
     const verifyJson = await verifyRes.json();
     assert.equal(verifyJson.ok, true);
     assert.equal(verifyJson.preferences.emailVerified, true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('ENABLE_SMS=false disables SMS completely without calling Twilio while keeping Email/WhatsApp active', async () => {
+  const db = createDatabase(':memory:');
+  const { fetchStub, calls } = createStubFetch();
+  const config = createTestConfig({
+    features: { smsEnabled: false },
+    providers: {
+      twilioAccountSid: '',
+      twilioAuthToken: '',
+      twilioSmsFrom: '',
+      twilioWhatsappFrom: '',
+      metaWhatsappToken: 'meta-wa-token',
+      metaWhatsappPhoneId: 'phone-id-1',
+    },
+  });
+
+  const providers = createProviderAdapters(config, fetchStub);
+  const service = createNotificationService({ db, providers, config });
+
+  // Direct provider call must not call Twilio and must not mark sent
+  const directSms = await providers.sendSms({
+    to: '9811223344',
+    text: 'Should not send',
+  });
+  assert.equal(directSms.ok, false);
+  assert.equal(directSms.disabled, true);
+  assert.equal(calls.length, 0);
+
+  db.upsertPreference({
+    mobileNumber: '9811223344',
+    email: 'priya@example.com',
+    smsEnabled: true, // Even if customer preference had smsEnabled=true, feature flag blocks SMS
+    emailEnabled: true,
+    whatsappEnabled: true,
+    reminders24hEnabled: true,
+    reminders2hEnabled: true,
+    transactionalConsent: true,
+  });
+
+  const startUtc = zonedDateTimeToUtcMs(
+    '2026-12-12',
+    '19:00',
+    'Asia/Kolkata'
+  );
+  const reservation = {
+    id: 'res-no-sms-1',
+    customerName: 'Priya Nair',
+    mobileNumber: '9811223344',
+    email: 'priya@example.com',
+    guests: 4,
+    date: '2026-12-12',
+    startTime: '19:00',
+    endTime: '20:30',
+    tableId: 't3',
+    tableLabel: 'Table T3 (4 seats, Window View)',
+    status: 'CONFIRMED',
+    timezone: 'Asia/Kolkata',
+  };
+  db.upsertReservation(reservation, 'Asia/Kolkata');
+
+  // 1. Booking confirmation sends EMAIL + WHATSAPP only (0 SMS)
+  const confirmLogs = await service.notifyBookingCreated(reservation, {
+    asyncDispatch: false,
+  });
+  assert.equal(confirmLogs.length, 2);
+  assert.deepEqual(
+    confirmLogs.map((l) => l.channel).sort(),
+    ['EMAIL', 'WHATSAPP']
+  );
+
+  // 2. Reminders (24h & 2h) send EMAIL + WHATSAPP only (0 SMS)
+  const rem24 = await runDueRemindersCheck({
+    db,
+    notificationService: service,
+    nowMs: startUtc - 23.5 * 3_600_000,
+    asyncDispatch: false,
+  });
+  assert.equal(rem24.length, 2);
+  assert.ok(rem24.every((l) => l.channel !== 'SMS'));
+
+  const rem2 = await runDueRemindersCheck({
+    db,
+    notificationService: service,
+    nowMs: startUtc - 1.5 * 3_600_000,
+    asyncDispatch: false,
+  });
+  assert.equal(rem2.length, 2);
+  assert.ok(rem2.every((l) => l.channel !== 'SMS'));
+
+  // 3. Cancellation sends EMAIL + WHATSAPP only (0 SMS)
+  const cancelLogs = await service.notifyCancellation(
+    reservation,
+    'Customer requested cancellation',
+    { asyncDispatch: false }
+  );
+  assert.equal(cancelLogs.length, 2);
+  assert.ok(cancelLogs.every((l) => l.channel !== 'SMS'));
+
+  // Verify zero Twilio calls and zero "SMS provider not configured" errors anywhere
+  assert.ok(calls.every((c) => !c.url.includes('twilio.com')));
+  const allDbLogs = db.listLogs();
+  assert.equal(allDbLogs.filter((l) => l.channel === 'SMS').length, 0);
+  assert.ok(
+    allDbLogs.every(
+      (l) => !String(l.failureReason || '').includes('SMS provider not configured')
+    )
+  );
+
+  // 4. HTTP API health & SMS verification guard when ENABLE_SMS=false
+  const { server } = createApiServer({
+    dbPath: ':memory:',
+    fetchImpl: fetchStub,
+    configOverride: config,
+    enableScheduler: false,
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  const { port } = server.address();
+  try {
+    const health = await fetch(`http://127.0.0.1:${port}/api/health`).then((r) =>
+      r.json()
+    );
+    assert.equal(health.features.smsEnabled, false);
+
+    const smsVerify = await fetch(
+      `http://127.0.0.1:${port}/api/preferences/verify-request`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mobileNumber: '9811223344',
+          channel: 'SMS',
+          target: '9811223344',
+        }),
+      }
+    );
+    assert.equal(smsVerify.status, 400);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

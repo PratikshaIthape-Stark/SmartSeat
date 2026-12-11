@@ -28,7 +28,11 @@ import {
   timeToMinutes,
 } from '../utils/timeUtils';
 
-function createInitialForm({ initialReservation, preselectedTableId }) {
+function createInitialForm({
+  initialReservation,
+  preselectedTableId,
+  smsFeatureEnabled,
+}) {
   if (initialReservation) {
     return {
       customerName: initialReservation.customerName || '',
@@ -43,7 +47,7 @@ function createInitialForm({ initialReservation, preselectedTableId }) {
       bookingSource: initialReservation.bookingSource || 'STAFF',
       status: initialReservation.status || 'CONFIRMED',
       autoAssign: !initialReservation.tableId && initialReservation.status !== 'WAITLISTED',
-      smsEnabled: true,
+      smsEnabled: Boolean(smsFeatureEnabled),
       emailEnabled: Boolean(initialReservation.email),
       whatsappEnabled: false,
       reminders24hEnabled: true,
@@ -66,7 +70,7 @@ function createInitialForm({ initialReservation, preselectedTableId }) {
     bookingSource: 'STAFF',
     status: 'CONFIRMED',
     autoAssign: !preselectedTableId,
-    smsEnabled: true,
+    smsEnabled: Boolean(smsFeatureEnabled),
     emailEnabled: false,
     whatsappEnabled: false,
     reminders24hEnabled: true,
@@ -81,11 +85,16 @@ export function ReservationModal({
   preselectedTableId,
   tables,
   reservations,
+  smsFeatureEnabled = false,
   onClose,
   onSubmit,
 }) {
   const [form, setForm] = useState(() =>
-    createInitialForm({ initialReservation, preselectedTableId })
+    createInitialForm({
+      initialReservation,
+      preselectedTableId,
+      smsFeatureEnabled,
+    })
   );
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -839,17 +848,23 @@ export function ReservationModal({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={form.smsEnabled}
-                  onChange={(e) => handleChange('smsEnabled', e.target.checked)}
-                  className="h-4 w-4 rounded text-amber-600"
-                />
-                <Phone className="h-3.5 w-3.5 text-slate-500" />
-                SMS Alerts
-              </label>
+            <div
+              className={`grid grid-cols-1 gap-2 ${
+                smsFeatureEnabled ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+              }`}
+            >
+              {smsFeatureEnabled && (
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={form.smsEnabled}
+                    onChange={(e) => handleChange('smsEnabled', e.target.checked)}
+                    className="h-4 w-4 rounded text-amber-600"
+                  />
+                  <Phone className="h-3.5 w-3.5 text-slate-500" />
+                  SMS Alerts
+                </label>
+              )}
 
               <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
                 <input

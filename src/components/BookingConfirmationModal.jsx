@@ -17,19 +17,23 @@ export function BookingConfirmationModal({
   table,
   restaurant,
   logs = [],
+  smsFeatureEnabled = false,
   onRefreshLogs,
   onOpenPreferences,
   onClose,
 }) {
   useEffect(() => {
     if (!reservation) return;
-    const hasPending = logs.some((l) => l.status === 'PENDING');
+    const hasPending = logs.some(
+      (l) =>
+        (smsFeatureEnabled || l.channel !== 'SMS') && l.status === 'PENDING'
+    );
     if (!hasPending) return;
     const timer = window.setTimeout(() => {
       onRefreshLogs?.();
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [reservation, logs, onRefreshLogs]);
+  }, [reservation, logs, smsFeatureEnabled, onRefreshLogs]);
 
   useEffect(() => {
     if (!reservation) return;
@@ -42,7 +46,11 @@ export function BookingConfirmationModal({
 
   if (!reservation) return null;
 
-  const matchingLogs = logs.filter((l) => l.reservationId === reservation.id);
+  const matchingLogs = logs.filter(
+    (l) =>
+      l.reservationId === reservation.id &&
+      (smsFeatureEnabled || l.channel !== 'SMS')
+  );
 
   return (
     <div
@@ -153,7 +161,7 @@ export function BookingConfirmationModal({
 
             {matchingLogs.length === 0 ? (
               <p className="text-xs text-slate-500">
-                Dispatching confirmation to your enabled channels...
+                No notification channels selected for this booking. Enable Email or WhatsApp in Preferences to receive alerts.
               </p>
             ) : (
               <div className="space-y-2">

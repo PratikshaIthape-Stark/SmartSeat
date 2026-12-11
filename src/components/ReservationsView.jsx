@@ -31,6 +31,7 @@ export function ReservationsView({
   reservations,
   tableMap,
   logsByReservation,
+  smsFeatureEnabled = false,
   searchQuery,
   dateFilter,
   statusFilter,
@@ -268,6 +269,7 @@ export function ReservationsView({
                           <ReservationStatusBadge status={res.status} />
                           <ReservationNotificationSummary
                             logs={logsByReservation?.get(res.id) || []}
+                            smsFeatureEnabled={smsFeatureEnabled}
                             onRetry={onRetryNotification}
                             onOpenHistory={() => onOpenNotifications(res)}
                           />
@@ -397,6 +399,7 @@ export function ReservationsView({
 
                   <ReservationNotificationSummary
                     logs={logsByReservation?.get(res.id) || []}
+                    smsFeatureEnabled={smsFeatureEnabled}
                     onRetry={onRetryNotification}
                     onOpenHistory={() => onOpenNotifications(res)}
                   />

@@ -24,6 +24,7 @@ export function CustomerNotificationsModal({
   initialEmail = '',
   initialCustomerName = '',
   reservationId = '',
+  smsFeatureEnabled = false,
   onRetryNotification,
   onClose,
 }) {
@@ -338,13 +339,15 @@ export function CustomerNotificationsModal({
                       <span className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700">
                         {prefs.mobileNumber}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRequestVerification('SMS')}
-                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                      >
-                        {prefs.phoneVerified ? 'Verified' : 'Verify SMS'}
-                      </button>
+                      {smsFeatureEnabled && (
+                        <button
+                          type="button"
+                          onClick={() => handleRequestVerification('SMS')}
+                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          {prefs.phoneVerified ? 'Verified' : 'Verify SMS'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -378,22 +381,28 @@ export function CustomerNotificationsModal({
                   <p className="text-xs font-bold text-slate-700">
                     Preferred Notification Channels
                   </p>
-                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
-                      <input
-                        type="checkbox"
-                        checked={prefs.smsEnabled}
-                        onChange={(e) =>
-                          setPrefs((p) => ({
-                            ...p,
-                            smsEnabled: e.target.checked,
-                          }))
-                        }
-                        className="h-4 w-4 rounded text-amber-600"
-                      />
-                      <Phone className="h-3.5 w-3.5 text-slate-500" />
-                      SMS
-                    </label>
+                  <div
+                    className={`mt-2 grid grid-cols-1 gap-2 ${
+                      smsFeatureEnabled ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                    }`}
+                  >
+                    {smsFeatureEnabled && (
+                      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={prefs.smsEnabled}
+                          onChange={(e) =>
+                            setPrefs((p) => ({
+                              ...p,
+                              smsEnabled: e.target.checked,
+                            }))
+                          }
+                          className="h-4 w-4 rounded text-amber-600"
+                        />
+                        <Phone className="h-3.5 w-3.5 text-slate-500" />
+                        SMS
+                      </label>
+                    )}
 
                     <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
                       <input
@@ -513,28 +522,33 @@ export function CustomerNotificationsModal({
               </form>
 
               {/* Notification History */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Notification History ({logs.length})
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => loadCustomerData(prefs.mobileNumber)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Refresh
-                  </button>
-                </div>
+              {(() => {
+                const visibleLogs = smsFeatureEnabled
+                  ? logs
+                  : logs.filter((l) => l.channel !== 'SMS');
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Notification History ({visibleLogs.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => loadCustomerData(prefs.mobileNumber)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Refresh
+                      </button>
+                    </div>
 
-                {logs.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-                    No notifications have been dispatched for this customer yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {logs.map((log) => (
+                    {visibleLogs.length === 0 ? (
+                      <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                        No notifications have been dispatched for this customer yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {visibleLogs.map((log) => (
                       <div
                         key={log.id}
                         className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs"
@@ -584,6 +598,8 @@ export function CustomerNotificationsModal({
                   </div>
                 )}
               </div>
+                );
+              })()}
             </>
           ) : (
             <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">

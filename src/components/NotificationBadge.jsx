@@ -38,10 +38,15 @@ export function NotificationStatusPill({ status, prefix = '' }) {
 
 export function ReservationNotificationSummary({
   logs = [],
+  smsFeatureEnabled = false,
   onRetry,
   onOpenHistory,
 }) {
-  if (!logs || logs.length === 0) {
+  const visibleLogs = smsFeatureEnabled
+    ? logs
+    : logs.filter((l) => l.channel !== 'SMS');
+
+  if (!visibleLogs || visibleLogs.length === 0) {
     return (
       <button
         type="button"
@@ -54,13 +59,13 @@ export function ReservationNotificationSummary({
   }
 
   const latestByChannel = new Map();
-  for (const log of logs) {
+  for (const log of visibleLogs) {
     if (!latestByChannel.has(log.channel)) {
       latestByChannel.set(log.channel, log);
     }
   }
   const latestItems = Array.from(latestByChannel.values());
-  const failedLog = logs.find((l) => l.status === 'FAILED');
+  const failedLog = visibleLogs.find((l) => l.status === 'FAILED');
 
   return (
     <div className="space-y-1">

@@ -56,8 +56,12 @@ export function useRestaurantData() {
     },
     providerReadiness: {
       emailConfigured: false,
+      smsEnabled: false,
       smsConfigured: false,
       whatsappConfigured: false,
+    },
+    features: {
+      smsEnabled: false,
     },
   });
 
@@ -89,6 +93,7 @@ export function useRestaurantData() {
           online: true,
           restaurant: health.restaurant,
           providerReadiness: health.providerReadiness,
+          features: health.features || { smsEnabled: false },
         });
       }
       const enriched = reservationsRef.current.map((r) => ({

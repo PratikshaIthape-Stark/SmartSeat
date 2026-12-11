@@ -239,6 +239,8 @@ export default function App() {
     showToast('Sample tables and reservations restored.');
   }
 
+  const smsFeatureEnabled = Boolean(serverInfo.features?.smsEnabled);
+
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <Sidebar
@@ -268,6 +270,7 @@ export default function App() {
               tableMap={tableMap}
               reservations={reservations}
               logsByReservation={logsByReservation}
+              smsFeatureEnabled={smsFeatureEnabled}
               onNavigate={setActiveView}
               onCheckIn={handleCheckIn}
               onCheckOut={handleCheckOut}
@@ -293,6 +296,7 @@ export default function App() {
               reservations={reservations}
               tableMap={tableMap}
               logsByReservation={logsByReservation}
+              smsFeatureEnabled={smsFeatureEnabled}
               searchQuery={searchQuery}
               dateFilter={dateFilter}
               statusFilter={statusFilter}
@@ -336,6 +340,7 @@ export default function App() {
           preselectedTableId={modalState.preselectedTableId}
           tables={tables}
           reservations={reservations}
+          smsFeatureEnabled={smsFeatureEnabled}
           onClose={handleCloseModal}
           onSubmit={handleSaveReservation}
         />
@@ -351,6 +356,7 @@ export default function App() {
         }
         restaurant={serverInfo.restaurant}
         logs={notificationLogs}
+        smsFeatureEnabled={smsFeatureEnabled}
         onRefreshLogs={refreshNotificationLogs}
         onOpenPreferences={(res) => handleOpenNotifications(res)}
         onClose={() => setConfirmedReceipt(null)}
@@ -364,6 +370,7 @@ export default function App() {
           initialEmail={notifModalState.email}
           initialCustomerName={notifModalState.customerName}
           reservationId={notifModalState.reservationId}
+          smsFeatureEnabled={smsFeatureEnabled}
           onRetryNotification={handleRetryNotification}
           onClose={() => {
             setNotifModalState({
